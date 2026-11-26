@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wordle-MC Algorithmic Benchmark Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #538d4e;
+      --yellow: #b59f3b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+    header h1 { margin: 0 0 8px 0; font-size: 24px; }
+    header p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .card h2 { margin: 0 0 12px 0; font-size: 18px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(580px, 1fr));
+      gap: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .chart-box { width: 100%; height: 420px; }
+    .chart-box-tall { width: 100%; height: 480px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Wordle-MC Algorithmic Benchmark Dashboard</h1>
+      <p>Mode: <b>Normal Mode</b> &bull; Evaluated Target Puzzles: <b>14855</b> &bull; Level 6 Beam Width K: <b>30</b> &bull; RNG Seed: <b>42</b></p>
+    </header>
+
+    <div class="card">
+      <h2>Aggregate Statistical Summary (Levels 1 &rarr; 6)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Lvl</th>
+            <th>Algorithm</th>
+            <th>Win Rate (&le;6)</th>
+            <th>Mean Turns</th>
+            <th>Std Dev</th>
+            <th>Median</th>
+            <th>P99</th>
+            <th>Max</th>
+            <th>Total Time</th>
+            <th>Amortized / Puzzle</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td><b>Lvl 1: Random Baseline</b></td><td>83.12%</td><td>5.197</td><td>1.574</td><td>5.0</td><td>10.0</td><td>16</td><td>45.0 ms</td><td>3.0 &micro;s</td></tr>
+<tr><td>2</td><td><b>Lvl 2: Static Frequency</b></td><td>85.39%</td><td>4.935</td><td>1.652</td><td>5.0</td><td>10.0</td><td>15</td><td>5.9 ms</td><td>0.4 &micro;s</td></tr>
+<tr><td>3</td><td><b>Lvl 3: Dynamic Frequency</b></td><td>88.73%</td><td>4.756</td><td>1.584</td><td>4.0</td><td>10.0</td><td>18</td><td>4.1 ms</td><td>0.3 &micro;s</td></tr>
+<tr><td>4</td><td><b>Lvl 4: Minimax (Worst-Case)</b></td><td>99.70%</td><td>4.278</td><td>0.779</td><td>4.0</td><td>6.0</td><td>8</td><td>657.6 ms</td><td>44.3 &micro;s</td></tr>
+<tr><td>5</td><td><b>Lvl 5: Shannon Entropy</b></td><td>99.80%</td><td>4.127</td><td>0.744</td><td>4.0</td><td>6.0</td><td>8</td><td>662.2 ms</td><td>44.6 &micro;s</td></tr>
+<tr><td>6</td><td><b>Lvl 6: 2-Step Lookahead</b></td><td>99.87%</td><td>4.100</td><td>0.720</td><td>4.0</td><td>6.0</td><td>8</td><td>7454.8 ms</td><td>501.8 &micro;s</td></tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>1. Guess Count Distribution (1..6, 7+)</h2>
+        <div id="chart-guess-dist" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <h2>2. Cumulative Win-Rate / Survival Curve (Turns 1..12)</h2>
+        <div id="chart-survival" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>3. Candidate Pool Reduction Curve E[|C_t|] (Log Scale)</h2>
+        <div id="chart-candidates" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <h2>4. Speed vs. Accuracy Pareto Frontier</h2>
+        <div id="chart-pareto" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>5. Hardest Target Words / Tail Comparison Heatmap</h2>
+      <div id="chart-heatmap" class="chart-box-tall"></div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {"hard_mode":false,"beam_width":30,"seed":42,"num_targets":14855,"metrics":[{"algorithm":"Level1Random","algorithm_name":"Lvl 1: Random Baseline","level":1,"num_puzzles":14855,"wins_in_6":12347,"win_rate_6":83.1167956916863,"unsolved_at_20":0,"mean_guesses":5.197307303938068,"std_dev_guesses":1.5744760529350628,"median_guesses":5.0,"p90_guesses":7.0,"p99_guesses":10.0,"max_guesses":16,"guess_histogram":[0,0,131,1352,3815,4370,2679,1332,657,274,122,75,25,13,7,2,1,0,0,0,0],"mean_candidates_by_turn":[14855.0,1398.8848199259508,125.32157522719623,16.49734096263884,4.042208010770784,1.3948838774823291,0.5505890272635476,0.23426455738808483,0.09902389767754964,0.04436216762032986,0.01985863345674857,0.008212722988892628,0.0035678222820599123,0.0013463480309660047,0.00026926960619320093,0.00006731740154830023,0.0,0.0,0.0,0.0],"total_time_ms":44.995625,"amortized_us_per_puzzle":3.0289885560417367},{"algorithm":"Level2StaticFreq","algorithm_name":"Lvl 2: Static Frequency","level":2,"num_puzzles":14855,"wins_in_6":12684,"win_rate_6":85.38539212386402,"unsolved_at_20":0,"mean_guesses":4.934836755301245,"std_dev_guesses":1.6518535145716298,"median_guesses":5.0,"p90_guesses":7.0,"p99_guesses":10.0,"max_guesses":15,"guess_histogram":[0,1,213,2123,4654,3632,2061,1069,540,279,153,75,29,15,8,3,0,0,0,0,0],"mean_candidates_by_turn":[14855.0,357.66139347021203,31.71921911814204,7.955166610568832,2.987142376304275,1.1975765735442612,0.5176035005048805,0.24234264557388085,0.10824638168966678,0.049478290138000675,0.021541568495456076,0.009087849209020532,0.003635139683608213,0.001144395826321104,0.0002019522046449007,0.0,0.0,0.0,0.0,0.0],"total_time_ms":5.85225,"amortized_us_per_puzzle":0.39395826321104005},{"algorithm":"Level3DynamicFreq","algorithm_name":"Lvl 3: Dynamic Frequency","level":3,"num_puzzles":14855,"wins_in_6":13181,"win_rate_6":88.73106698081455,"unsolved_at_20":0,"mean_guesses":4.755705149781218,"std_dev_guesses":1.5835523173774118,"median_guesses":4.0,"p90_guesses":7.0,"p99_guesses":10.0,"max_guesses":18,"guess_histogram":[0,1,213,2358,5204,3664,1741,803,403,217,115,70,37,16,8,2,1,1,1,0,0],"mean_candidates_by_turn":[14855.0,357.66139347021203,26.707977112083473,5.784113093234601,1.8720296196566812,0.7880848199259508,0.3752271962302255,0.19165264220801076,0.09976438909458095,0.05122854257825648,0.025176708179064287,0.01157859306630764,0.005183439919219118,0.0023561090541905083,0.001144395826321104,0.0006058566139347021,0.00026926960619320093,0.00006731740154830023,0.0,0.0],"total_time_ms":4.147792,"amortized_us_per_puzzle":0.27921857960282737},{"algorithm":"Level4Minimax","algorithm_name":"Lvl 4: Minimax (Worst-Case)","level":4,"num_puzzles":14855,"wins_in_6":14810,"win_rate_6":99.69707169303265,"unsolved_at_20":0,"mean_guesses":4.277549646583642,"std_dev_guesses":0.7791143521764134,"median_guesses":4.0,"p90_guesses":5.0,"p99_guesses":6.0,"max_guesses":8,"guess_histogram":[0,1,71,1930,7468,4623,717,39,6,0,0,0,0,0,0,0,0,0,0,0,0],"mean_candidates_by_turn":[14855.0,367.23338943116795,21.921844496802425,2.6465836418714237,0.5106024907438573,0.058700774150117804,0.0038370918882531134,0.0004039044092898014,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"total_time_ms":657.6048330000001,"amortized_us_per_puzzle":44.268248603163926},{"algorithm":"Level5Entropy","algorithm_name":"Lvl 5: Shannon Entropy","level":5,"num_puzzles":14855,"wins_in_6":14825,"win_rate_6":99.7980477953551,"unsolved_at_20":0,"mean_guesses":4.127162571524739,"std_dev_guesses":0.7437541147963854,"median_guesses":4.0,"p90_guesses":5.0,"p99_guesses":6.0,"max_guesses":8,"guess_histogram":[0,1,67,2525,8231,3542,459,29,1,0,0,0,0,0,0,0,0,0,0,0,0],"mean_candidates_by_turn":[14855.0,357.66139347021203,18.053651969033996,2.1078424772803768,0.3616963985190172,0.03736115785930663,0.0021541568495456074,0.00006731740154830023,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"total_time_ms":662.2358750000001,"amortized_us_per_puzzle":44.57999831706497},{"algorithm":"Level6Lookahead","algorithm_name":"Lvl 6: 2-Step Lookahead","level":6,"num_puzzles":14855,"wins_in_6":14835,"win_rate_6":99.8653651969034,"unsolved_at_20":0,"mean_guesses":4.100235610905419,"std_dev_guesses":0.7198800997215643,"median_guesses":4.0,"p90_guesses":5.0,"p99_guesses":6.0,"max_guesses":8,"guess_histogram":[0,1,56,2599,8380,3456,343,19,1,0,0,0,0,0,0,0,0,0,0,0,0],"mean_candidates_by_turn":[14855.0,357.66139347021203,20.183507236620667,2.1095254123190843,0.32884550656344663,0.027398182430158197,0.0014809828340626053,0.00006731740154830023,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"total_time_ms":7454.808458,"amortized_us_per_puzzle":501.83833443285096}],"cumulative_win_pct":[[0.0,0.8818579602827331,9.983170649612925,35.664759340289464,65.08246381689666,83.1167956916863,92.08347357791989,96.50622685964322,98.35072366206664,99.17199596095591,99.67687647256815,99.84516997643891],[0.006731740154830024,1.440592393133625,15.732076741837766,47.061595422416694,71.51127566475934,85.38539212386402,92.58162234937731,96.21676203298553,98.0949175361831,99.1248737798721,99.62975429148435,99.82497475597442],[0.006731740154830024,1.440592393133625,17.31403567822282,52.34601144395826,77.01110737125546,88.73106698081455,94.13665432514306,96.84954560753955,98.31033322113767,99.08448333894312,99.55570514978122,99.80477953550992],[0.006731740154830024,0.4846852911477617,13.476943789969708,63.749579266240325,94.87041400201952,99.69707169303265,99.95960955907103,100.0,100.0,100.0,100.0,100.0],[0.006731740154830024,0.4577583305284416,17.45540222147425,72.86435543588017,96.70817906428812,99.7980477953551,99.99326825984517,100.0,100.0,100.0,100.0,100.0],[0.006731740154830024,0.38370918882531135,17.879501851228543,74.29148434870415,97.55637832379671,99.8653651969034,99.99326825984517,100.0,100.0,100.0,100.0,100.0]],"candidate_reduction_curve":[[14855.0,1398.8848199259508,125.32157522719623,16.49734096263884,4.042208010770784,1.3948838774823291,0.5505890272635476,0.23426455738808483,0.09902389767754964,0.04436216762032986],[14855.0,357.66139347021203,31.71921911814204,7.955166610568832,2.987142376304275,1.1975765735442612,0.5176035005048805,0.24234264557388085,0.10824638168966678,0.049478290138000675],[14855.0,357.66139347021203,26.707977112083473,5.784113093234601,1.8720296196566812,0.7880848199259508,0.3752271962302255,0.19165264220801076,0.09976438909458095,0.05122854257825648],[14855.0,367.23338943116795,21.921844496802425,2.6465836418714237,0.5106024907438573,0.058700774150117804,0.0038370918882531134,0.001,0.001,0.001],[14855.0,357.66139347021203,18.053651969033996,2.1078424772803768,0.3616963985190172,0.03736115785930663,0.0021541568495456074,0.001,0.001,0.001],[14855.0,357.66139347021203,20.183507236620667,2.1095254123190843,0.32884550656344663,0.027398182430158197,0.0014809828340626053,0.001,0.001,0.001]],"hardest_words":["ZILLS","JILLS","ZESTS","VELLS","SARKS","GANGS","SILLS","JELLS","KACKS","RORES","ZINES","ZACKS","RARKS","WESTS","JESTS","VALES","COZED","KONKS","YILLS","SALES","KARKS","SANGS","RARES","SEALS","VENTS"],"hardest_turns_z":[[14,16,11,11,15,13,11,13,7,10,11,12,9,13,10,12,12,10,14,10,7,9,5,13,11],[14,15,14,13,9,14,11,14,14,13,13,12,11,12,15,14,9,12,7,12,13,11,14,10,13],[17,14,12,11,15,12,18,9,13,12,12,9,14,10,7,8,10,12,16,14,13,13,14,13,7],[8,8,7,7,4,4,4,6,7,6,6,7,6,6,8,6,7,6,5,3,6,4,6,3,7],[8,7,6,7,7,6,5,6,7,6,6,6,6,5,6,6,6,6,4,5,6,7,5,4,5],[8,7,7,7,5,6,5,6,6,6,5,7,6,6,5,5,7,5,4,6,5,6,5,6,6]],"hardest_hover_text":[["<b>Target: ZILLS</b><br>Lvl 1: Random Baseline<br>Result: 14 turns<br>Path: DEBES -> COOKS -> SHIVS -> LILLS -> GILLS -> RILLS -> PILLS -> NILLS -> TILLS -> FILLS -> YILLS -> MILLS -> WILLS -> ZILLS","<b>Target: JILLS</b><br>Lvl 1: Random Baseline<br>Result: 16 turns<br>Path: TEGGS -> RAADS -> SULUS -> WILIS -> FILOS -> KILNS -> LILLS -> BILLS -> PILLS -> CILLS -> MILLS -> ZILLS -> YILLS -> HILLS -> VILLS -> JILLS","<b>Target: ZESTS</b><br>Lvl 1: Random Baseline<br>Result: 11 turns<br>Path: BOART -> FETED -> CENTU -> SEXTS -> YESTS -> VESTS -> GESTS -> KESTS -> JESTS -> HESTS -> ZESTS","<b>Target: VELLS</b><br>Lvl 1: Random Baseline<br>Result: 11 turns<br>Path: PONEY -> LATHE -> SIELD -> MERLS -> WELLS -> BELLS -> FELLS -> KELLS -> CELLS -> JELLS -> VELLS","<b>Target: SARKS</b><br>Lvl 1: Random Baseline<br>Result: 15 turns<br>Path: BRAVE -> MOGRA -> TARSI -> KARAS -> CARKS -> JARKS -> DARKS -> PARKS -> WARKS -> YARKS -> NARKS -> RARKS -> HARKS -> LARKS -> SARKS","<b>Target: GANGS</b><br>Lvl 1: Random Baseline<br>Result: 13 turns<br>Path: PUDGE -> BROGS -> SNAGS -> FANGS -> WANGS -> YANGS -> VANGS -> TANGS -> MANGS -> KANGS -> CANGS -> HANGS -> GANGS","<b>Target: SILLS</b><br>Lvl 1: Random Baseline<br>Result: 11 turns<br>Path: TATAR -> JINGS -> HIKES -> MIMIS -> BILLS -> DILLS -> VILLS -> WILLS -> LILLS -> FILLS -> SILLS","<b>Target: JELLS</b><br>Lvl 1: Random Baseline<br>Result: 13 turns<br>Path: MINGY -> VELAR -> BELLO -> DELLS -> FELLS -> PELLS -> KELLS -> HELLS -> CELLS -> TELLS -> WELLS -> SELLS -> JELLS","<b>Target: KACKS</b><br>Lvl 1: Random Baseline<br>Result: 7 turns<br>Path: PIONS -> DREGS -> SHAMS -> BAYTS -> WAWLS -> KAVAS -> KACKS","<b>Target: RORES</b><br>Lvl 1: Random Baseline<br>Result: 10 turns<br>Path: AULOS -> BORDS -> PORTS -> CORES -> MORES -> KORES -> GORES -> FORES -> SORES -> RORES","<b>Target: ZINES</b><br>Lvl 1: Random Baseline<br>Result: 11 turns<br>Path: WELDS -> SPIES -> VIVES -> BIBES -> TIKES -> MINES -> CINES -> RINES -> FINES -> NINES -> ZINES","<b>Target: ZACKS</b><br>Lvl 1: Random Baseline<br>Result: 12 turns<br>Path: DRAWL -> VITAE -> MAGNA -> JACKS -> KACKS -> YACKS -> HACKS -> CACKS -> BACKS -> SACKS -> PACKS -> ZACKS","<b>Target: RARKS</b><br>Lvl 1: Random Baseline<br>Result: 9 turns<br>Path: SUPES -> HAFTS -> WARNS -> LARKS -> DARKS -> YARKS -> MARKS -> KARKS -> RARKS","<b>Target: WESTS</b><br>Lvl 1: Random Baseline<br>Result: 13 turns<br>Path: RAGED -> QUOTE -> JETTY -> VESTS -> NESTS -> PESTS -> BESTS -> FESTS -> KESTS -> LESTS -> HESTS -> ZESTS -> WESTS","<b>Target: JESTS</b><br>Lvl 1: Random Baseline<br>Result: 10 turns<br>Path: STILB -> USTAD -> FESTY -> GESTS -> NESTS -> TESTS -> VESTS -> HESTS -> ZESTS -> JESTS","<b>Target: VALES</b><br>Lvl 1: Random Baseline<br>Result: 12 turns<br>Path: ODISM -> STRAK -> FLANS -> AGLUS -> CALLS -> WALES -> BALES -> PALES -> HALES -> YALES -> EALES -> VALES","<b>Target: COZED</b><br>Lvl 1: Random Baseline<br>Result: 12 turns<br>Path: ASKEW -> BOXEN -> GOMER -> DOLEE -> HOHED -> COYED -> COOED -> COTED -> CODED -> COVED -> COPED -> COZED","<b>Target: KONKS</b><br>Lvl 1: Random Baseline<br>Result: 10 turns<br>Path: COBOT -> SONGS -> ZONES -> FONDS -> NONAS -> HONKS -> MONKS -> YONKS -> WONKS -> KONKS","<b>Target: YILLS</b><br>Lvl 1: Random Baseline<br>Result: 14 turns<br>Path: BOAST -> VIEWS -> SILDS -> PILUS -> ZILLS -> LILLS -> CILLS -> HILLS -> GILLS -> RILLS -> KILLS -> FILLS -> NILLS -> YILLS","<b>Target: SALES</b><br>Lvl 1: Random Baseline<br>Result: 10 turns<br>Path: JOTAS -> LAVES -> HALES -> MALES -> PALES -> EALES -> FALES -> KALES -> WALES -> SALES","<b>Target: KARKS</b><br>Lvl 1: Random Baseline<br>Result: 7 turns<br>Path: RHONE -> GRAIL -> DAURS -> BARFS -> SARKS -> WARKS -> KARKS","<b>Target: SANGS</b><br>Lvl 1: Random Baseline<br>Result: 9 turns<br>Path: HOMES -> BULLS -> KYAKS -> PAWAS -> TANGS -> VANGS -> FANGS -> DANGS -> SANGS","<b>Target: RARES</b><br>Lvl 1: Random Baseline<br>Result: 5 turns<br>Path: RANTY -> RAGIS -> RAKES -> RAXES -> RARES","<b>Target: SEALS</b><br>Lvl 1: Random Baseline<br>Result: 13 turns<br>Path: OWIES -> KELTS -> DEALS -> ZEALS -> FEALS -> GEALS -> PEALS -> VEALS -> MEALS -> REALS -> HEALS -> NEALS -> SEALS","<b>Target: VENTS</b><br>Lvl 1: Random Baseline<br>Result: 11 turns<br>Path: LIPPY -> RHABD -> MEUSE -> GENTS -> FENTS -> CENTS -> SENTS -> WENTS -> KENTS -> TENTS -> VENTS"],["<b>Target: ZILLS</b><br>Lvl 2: Static Frequency<br>Result: 14 turns<br>Path: TARES -> LOINS -> PULIS -> MILDS -> BILKS -> CILLS -> YILLS -> HILLS -> GILLS -> FILLS -> SILLS -> WILLS -> VILLS -> ZILLS","<b>Target: JILLS</b><br>Lvl 2: Static Frequency<br>Result: 15 turns<br>Path: TARES -> LOINS -> PULIS -> MILDS -> BILKS -> CILLS -> YILLS -> HILLS -> GILLS -> FILLS -> SILLS -> WILLS -> VILLS -> ZILLS -> JILLS","<b>Target: ZESTS</b><br>Lvl 2: Static Frequency<br>Result: 14 turns<br>Path: TARES -> POETS -> GEITS -> DELTS -> MENTS -> SECTS -> BESTS -> YESTS -> HESTS -> KESTS -> FESTS -> WESTS -> VESTS -> ZESTS","<b>Target: VELLS</b><br>Lvl 2: Static Frequency<br>Result: 13 turns<br>Path: TARES -> NOELS -> DEILS -> MEWLS -> PELLS -> CELLS -> BELLS -> YELLS -> HELLS -> KELLS -> FELLS -> SELLS -> VELLS","<b>Target: SARKS</b><br>Lvl 2: Static Frequency<br>Result: 9 turns<br>Path: TARES -> LARIS -> HAROS -> DARNS -> PARMS -> CARKS -> BARKS -> YARKS -> SARKS","<b>Target: GANGS</b><br>Lvl 2: Static Frequency<br>Result: 14 turns<br>Path: TARES -> NAIOS -> LANDS -> MANUS -> PANKS -> CANGS -> BANGS -> YANGS -> HANGS -> FANGS -> SANGS -> WANGS -> VANGS -> GANGS","<b>Target: SILLS</b><br>Lvl 2: Static Frequency<br>Result: 11 turns<br>Path: TARES -> LOINS -> PULIS -> MILDS -> BILKS -> CILLS -> YILLS -> HILLS -> GILLS -> FILLS -> SILLS","<b>Target: JELLS</b><br>Lvl 2: Static Frequency<br>Result: 14 turns<br>Path: TARES -> NOELS -> DEILS -> MEWLS -> PELLS -> CELLS -> BELLS -> YELLS -> HELLS -> KELLS -> FELLS -> SELLS -> VELLS -> JELLS","<b>Target: KACKS</b><br>Lvl 2: Static Frequency<br>Result: 14 turns<br>Path: TARES -> NAIOS -> PAULS -> DACKS -> MACKS -> BACKS -> YACKS -> HACKS -> SACKS -> WACKS -> CACKS -> ZACKS -> JACKS -> KACKS","<b>Target: RORES</b><br>Lvl 2: Static Frequency<br>Result: 13 turns<br>Path: TARES -> LORES -> PORES -> DORES -> MORES -> CORES -> BORES -> YORES -> GORES -> KORES -> FORES -> SORES -> RORES","<b>Target: ZINES</b><br>Lvl 2: Static Frequency<br>Result: 13 turns<br>Path: TARES -> NOLES -> PINES -> DINES -> MINES -> CINES -> BINES -> KINES -> FINES -> SINES -> WINES -> VINES -> ZINES","<b>Target: ZACKS</b><br>Lvl 2: Static Frequency<br>Result: 12 turns<br>Path: TARES -> NAIOS -> PAULS -> DACKS -> MACKS -> BACKS -> YACKS -> HACKS -> SACKS -> WACKS -> CACKS -> ZACKS","<b>Target: RARKS</b><br>Lvl 2: Static Frequency<br>Result: 11 turns<br>Path: TARES -> LARIS -> HAROS -> DARNS -> PARMS -> CARKS -> BARKS -> YARKS -> SARKS -> WARKS -> RARKS","<b>Target: WESTS</b><br>Lvl 2: Static Frequency<br>Result: 12 turns<br>Path: TARES -> POETS -> GEITS -> DELTS -> MENTS -> SECTS -> BESTS -> YESTS -> HESTS -> KESTS -> FESTS -> WESTS","<b>Target: JESTS</b><br>Lvl 2: Static Frequency<br>Result: 15 turns<br>Path: TARES -> POETS -> GEITS -> DELTS -> MENTS -> SECTS -> BESTS -> YESTS -> HESTS -> KESTS -> FESTS -> WESTS -> VESTS -> ZESTS -> JESTS","<b>Target: VALES</b><br>Lvl 2: Static Frequency<br>Result: 14 turns<br>Path: TARES -> LANES -> PALES -> DALES -> MALES -> BALES -> YALES -> HALES -> GALES -> KALES -> FALES -> SALES -> WALES -> VALES","<b>Target: COZED</b><br>Lvl 2: Static Frequency<br>Result: 9 turns<br>Path: TARES -> POLEY -> HOIED -> CONED -> COKED -> COWED -> COOED -> COVED -> COZED","<b>Target: KONKS</b><br>Lvl 2: Static Frequency<br>Result: 12 turns<br>Path: TARES -> LOINS -> PONDS -> CONUS -> MONKS -> BONKS -> YONKS -> HONKS -> GONKS -> WONKS -> ZONKS -> KONKS","<b>Target: YILLS</b><br>Lvl 2: Static Frequency<br>Result: 7 turns<br>Path: TARES -> LOINS -> PULIS -> MILDS -> BILKS -> CILLS -> YILLS","<b>Target: SALES</b><br>Lvl 2: Static Frequency<br>Result: 12 turns<br>Path: TARES -> LANES -> PALES -> DALES -> MALES -> BALES -> YALES -> HALES -> GALES -> KALES -> FALES -> SALES","<b>Target: KARKS</b><br>Lvl 2: Static Frequency<br>Result: 13 turns<br>Path: TARES -> LARIS -> HAROS -> DARNS -> PARMS -> CARKS -> BARKS -> YARKS -> SARKS -> WARKS -> RARKS -> JARKS -> KARKS","<b>Target: SANGS</b><br>Lvl 2: Static Frequency<br>Result: 11 turns<br>Path: TARES -> NAIOS -> LANDS -> MANUS -> PANKS -> CANGS -> BANGS -> YANGS -> HANGS -> FANGS -> SANGS","<b>Target: RARES</b><br>Lvl 2: Static Frequency<br>Result: 14 turns<br>Path: TARES -> LARES -> NARES -> PARES -> DARES -> MARES -> CARES -> BARES -> HARES -> GARES -> FARES -> WARES -> VARES -> RARES","<b>Target: SEALS</b><br>Lvl 2: Static Frequency<br>Result: 10 turns<br>Path: TARES -> AEONS -> PELAS -> DEALS -> MEALS -> BEALS -> HEALS -> GEALS -> FEALS -> SEALS","<b>Target: VENTS</b><br>Lvl 2: Static Frequency<br>Result: 13 turns<br>Path: TARES -> POETS -> GEITS -> DELTS -> MENTS -> CENTS -> BENTS -> HENTS -> KENTS -> FENTS -> SENTS -> WENTS -> VENTS"],["<b>Target: ZILLS</b><br>Lvl 3: Dynamic Frequency<br>Result: 17 turns<br>Path: TARES -> LOUIS -> MILLS -> NILLS -> PILLS -> VILLS -> WILLS -> BILLS -> CILLS -> DILLS -> FILLS -> GILLS -> HILLS -> JILLS -> KILLS -> YILLS -> ZILLS","<b>Target: JILLS</b><br>Lvl 3: Dynamic Frequency<br>Result: 14 turns<br>Path: TARES -> LOUIS -> MILLS -> NILLS -> PILLS -> VILLS -> WILLS -> BILLS -> CILLS -> DILLS -> FILLS -> GILLS -> HILLS -> JILLS","<b>Target: ZESTS</b><br>Lvl 3: Dynamic Frequency<br>Result: 12 turns<br>Path: TARES -> PENTS -> FELTS -> BESTS -> GESTS -> HESTS -> JESTS -> KESTS -> VESTS -> WESTS -> YESTS -> ZESTS","<b>Target: VELLS</b><br>Lvl 3: Dynamic Frequency<br>Result: 11 turns<br>Path: TARES -> PEELS -> MEILS -> BELLS -> CELLS -> DELLS -> FELLS -> HELLS -> JELLS -> KELLS -> VELLS","<b>Target: SARKS</b><br>Lvl 3: Dynamic Frequency<br>Result: 15 turns<br>Path: TARES -> DARKS -> BARKS -> LARKS -> CARKS -> HARKS -> JARKS -> MARKS -> WARKS -> YARKS -> NARKS -> PARKS -> KARKS -> RARKS -> SARKS","<b>Target: GANGS</b><br>Lvl 3: Dynamic Frequency<br>Result: 12 turns<br>Path: TARES -> MAIKS -> PAULS -> BANGS -> CANGS -> DANGS -> VANGS -> FANGS -> HANGS -> WANGS -> YANGS -> GANGS","<b>Target: SILLS</b><br>Lvl 3: Dynamic Frequency<br>Result: 18 turns<br>Path: TARES -> LOUIS -> MILLS -> NILLS -> PILLS -> VILLS -> WILLS -> BILLS -> CILLS -> DILLS -> FILLS -> GILLS -> HILLS -> JILLS -> KILLS -> YILLS -> ZILLS -> SILLS","<b>Target: JELLS</b><br>Lvl 3: Dynamic Frequency<br>Result: 9 turns<br>Path: TARES -> PEELS -> MEILS -> BELLS -> CELLS -> DELLS -> FELLS -> HELLS -> JELLS","<b>Target: KACKS</b><br>Lvl 3: Dynamic Frequency<br>Result: 13 turns<br>Path: TARES -> MAIKS -> WACKS -> BACKS -> DACKS -> HACKS -> JACKS -> YACKS -> ZACKS -> LACKS -> PACKS -> CACKS -> KACKS","<b>Target: RORES</b><br>Lvl 3: Dynamic Frequency<br>Result: 12 turns<br>Path: TARES -> CORES -> BORES -> DORES -> FORES -> GORES -> YORES -> KORES -> LORES -> MORES -> PORES -> RORES","<b>Target: ZINES</b><br>Lvl 3: Dynamic Frequency<br>Result: 12 turns<br>Path: TARES -> LINES -> KINES -> BINES -> CINES -> DINES -> FINES -> VINES -> WINES -> MINES -> PINES -> ZINES","<b>Target: ZACKS</b><br>Lvl 3: Dynamic Frequency<br>Result: 9 turns<br>Path: TARES -> MAIKS -> WACKS -> BACKS -> DACKS -> HACKS -> JACKS -> YACKS -> ZACKS","<b>Target: RARKS</b><br>Lvl 3: Dynamic Frequency<br>Result: 14 turns<br>Path: TARES -> DARKS -> BARKS -> LARKS -> CARKS -> HARKS -> JARKS -> MARKS -> WARKS -> YARKS -> NARKS -> PARKS -> KARKS -> RARKS","<b>Target: WESTS</b><br>Lvl 3: Dynamic Frequency<br>Result: 10 turns<br>Path: TARES -> PENTS -> FELTS -> BESTS -> GESTS -> HESTS -> JESTS -> KESTS -> VESTS -> WESTS","<b>Target: JESTS</b><br>Lvl 3: Dynamic Frequency<br>Result: 7 turns<br>Path: TARES -> PENTS -> FELTS -> BESTS -> GESTS -> HESTS -> JESTS","<b>Target: VALES</b><br>Lvl 3: Dynamic Frequency<br>Result: 8 turns<br>Path: TARES -> MALES -> FALES -> BALES -> DALES -> GALES -> HALES -> VALES","<b>Target: COZED</b><br>Lvl 3: Dynamic Frequency<br>Result: 10 turns<br>Path: TARES -> COLED -> COKED -> CONED -> COPED -> COVED -> COWED -> COXED -> COYED -> COZED","<b>Target: KONKS</b><br>Lvl 3: Dynamic Frequency<br>Result: 12 turns<br>Path: TARES -> LOUIS -> MONKS -> BONKS -> CONKS -> WONKS -> GONKS -> HONKS -> PONKS -> YONKS -> ZONKS -> KONKS","<b>Target: YILLS</b><br>Lvl 3: Dynamic Frequency<br>Result: 16 turns<br>Path: TARES -> LOUIS -> MILLS -> NILLS -> PILLS -> VILLS -> WILLS -> BILLS -> CILLS -> DILLS -> FILLS -> GILLS -> HILLS -> JILLS -> KILLS -> YILLS","<b>Target: SALES</b><br>Lvl 3: Dynamic Frequency<br>Result: 14 turns<br>Path: TARES -> MALES -> FALES -> BALES -> DALES -> GALES -> HALES -> VALES -> WALES -> KALES -> PALES -> YALES -> EALES -> SALES","<b>Target: KARKS</b><br>Lvl 3: Dynamic Frequency<br>Result: 13 turns<br>Path: TARES -> DARKS -> BARKS -> LARKS -> CARKS -> HARKS -> JARKS -> MARKS -> WARKS -> YARKS -> NARKS -> PARKS -> KARKS","<b>Target: SANGS</b><br>Lvl 3: Dynamic Frequency<br>Result: 13 turns<br>Path: TARES -> MAIKS -> PAULS -> BANGS -> CANGS -> DANGS -> VANGS -> FANGS -> HANGS -> WANGS -> YANGS -> GANGS -> SANGS","<b>Target: RARES</b><br>Lvl 3: Dynamic Frequency<br>Result: 14 turns<br>Path: TARES -> BARES -> FARES -> CARES -> DARES -> GARES -> HARES -> VARES -> WARES -> LARES -> MARES -> NARES -> PARES -> RARES","<b>Target: SEALS</b><br>Lvl 3: Dynamic Frequency<br>Result: 13 turns<br>Path: TARES -> LEANS -> BEALS -> DEALS -> FEALS -> GEALS -> VEALS -> WEALS -> HEALS -> MEALS -> PEALS -> ZEALS -> SEALS","<b>Target: VENTS</b><br>Lvl 3: Dynamic Frequency<br>Result: 7 turns<br>Path: TARES -> PENTS -> BENTS -> CENTS -> DENTS -> FENTS -> VENTS"],["<b>Target: ZILLS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 8 turns<br>Path: SERIA -> LINTS -> MOULD -> BACKY -> FAUGH -> ADVEW -> AJUPA -> ZILLS","<b>Target: JILLS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 8 turns<br>Path: SERIA -> LINTS -> MOULD -> BACKY -> FAUGH -> ADVEW -> AJUPA -> JILLS","<b>Target: ZESTS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 7 turns<br>Path: SERIA -> METEL -> SYNDS -> BAGHS -> KAPOW -> AFIZZ -> ZESTS","<b>Target: VELLS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 7 turns<br>Path: SERIA -> METEL -> DOWLY -> ABACK -> PUJAH -> FELLS -> VELLS","<b>Target: SARKS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 4 turns<br>Path: SERIA -> CAPOT -> ANKUS -> SARKS","<b>Target: GANGS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 4 turns<br>Path: SERIA -> NATAL -> GONKS -> GANGS","<b>Target: SILLS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 4 turns<br>Path: SERIA -> KNITS -> BOGLE -> SILLS","<b>Target: JELLS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> METEL -> DOWLY -> ABACK -> PUJAH -> JELLS","<b>Target: KACKS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 7 turns<br>Path: SERIA -> NATAL -> POUKS -> CHIMB -> BAWDY -> JAZZY -> KACKS","<b>Target: RORES</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> COLEY -> DEMPT -> BEFOG -> KORES -> RORES","<b>Target: ZINES</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> LINED -> COMPT -> BAWKS -> AFIZZ -> ZINES","<b>Target: ZACKS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 7 turns<br>Path: SERIA -> NATAL -> POUKS -> CHIMB -> BAWDY -> JAZZY -> ZACKS","<b>Target: RARKS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> MONAD -> PLUCK -> BAWTY -> KHOJA -> RARKS","<b>Target: WESTS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> METEL -> SYNDS -> BAGHS -> KAPOW -> WESTS","<b>Target: JESTS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 8 turns<br>Path: SERIA -> METEL -> SYNDS -> BAGHS -> KAPOW -> AFIZZ -> AJIVA -> JESTS","<b>Target: VALES</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> MALTS -> BAWDY -> APEEK -> FAUGH -> VALES","<b>Target: COZED</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 7 turns<br>Path: SERIA -> DOLCE -> KNOWD -> APTLY -> ADDAX -> COVED -> COZED","<b>Target: KONKS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> LOONY -> GUNKS -> BATCH -> KAPOW -> KONKS","<b>Target: YILLS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 5 turns<br>Path: SERIA -> LINTS -> MOULD -> BACKY -> YILLS","<b>Target: SALES</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 3 turns<br>Path: SERIA -> PADLE -> SALES","<b>Target: KARKS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> MONAD -> PLUCK -> BAWTY -> KHOJA -> KARKS","<b>Target: SANGS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 4 turns<br>Path: SERIA -> THANS -> SANDS -> SANGS","<b>Target: RARES</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 6 turns<br>Path: SERIA -> CADET -> BHANG -> FLIMP -> ADVEW -> RARES","<b>Target: SEALS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 3 turns<br>Path: SERIA -> PLANE -> SEALS","<b>Target: VENTS</b><br>Lvl 4: Minimax (Worst-Case)<br>Result: 7 turns<br>Path: SERIA -> METEL -> SYNDS -> CHAWK -> BEFOG -> ATTAP -> VENTS"],["<b>Target: ZILLS</b><br>Lvl 5: Shannon Entropy<br>Result: 8 turns<br>Path: TARES -> PILON -> DUMKY -> SCHIF -> BEWIG -> AJIVA -> LILLS -> ZILLS","<b>Target: JILLS</b><br>Lvl 5: Shannon Entropy<br>Result: 7 turns<br>Path: TARES -> PILON -> DUMKY -> SCHIF -> BEWIG -> AJIVA -> JILLS","<b>Target: ZESTS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> NESTS -> GLYPH -> BAWKS -> AFIZZ -> ZESTS","<b>Target: VELLS</b><br>Lvl 5: Shannon Entropy<br>Result: 7 turns<br>Path: TARES -> NEELD -> CHIMB -> PAWKY -> AFLAJ -> SELLS -> VELLS","<b>Target: SARKS</b><br>Lvl 5: Shannon Entropy<br>Result: 7 turns<br>Path: TARES -> PLINK -> CHOKY -> ABJAD -> ROWME -> KARKS -> SARKS","<b>Target: GANGS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> PLINK -> MUDGE -> CHEVY -> GOWFS -> GANGS","<b>Target: SILLS</b><br>Lvl 5: Shannon Entropy<br>Result: 5 turns<br>Path: TARES -> PILON -> DUMKY -> SCHIF -> SILLS","<b>Target: JELLS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> NEELD -> CHIMB -> PAWKY -> AFLAJ -> JELLS","<b>Target: KACKS</b><br>Lvl 5: Shannon Entropy<br>Result: 7 turns<br>Path: TARES -> PLINK -> MUCKY -> SHOWD -> COBZA -> JACKS -> KACKS","<b>Target: RORES</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> COYPU -> SKALD -> BEFOG -> MORES -> RORES","<b>Target: ZINES</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> PILON -> NAKED -> BUMFS -> CEZVE -> ZINES","<b>Target: ZACKS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> PLINK -> MUCKY -> SHOWD -> COBZA -> ZACKS","<b>Target: RARKS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> PLINK -> CHOKY -> ABJAD -> ROWME -> RARKS","<b>Target: WESTS</b><br>Lvl 5: Shannon Entropy<br>Result: 5 turns<br>Path: TARES -> NESTS -> GLYPH -> BAWKS -> WESTS","<b>Target: JESTS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> NESTS -> GLYPH -> BAWKS -> AFIZZ -> JESTS","<b>Target: VALES</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> LYMPH -> BEDEW -> FISKS -> GALES -> VALES","<b>Target: COZED</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> INDOL -> POOHY -> WEMBS -> CEZVE -> COZED","<b>Target: KONKS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> PILON -> GUNNY -> CHAWK -> KEMBO -> KONKS","<b>Target: YILLS</b><br>Lvl 5: Shannon Entropy<br>Result: 4 turns<br>Path: TARES -> PILON -> DUMKY -> YILLS","<b>Target: SALES</b><br>Lvl 5: Shannon Entropy<br>Result: 5 turns<br>Path: TARES -> LYMPH -> BEDEW -> FISKS -> SALES","<b>Target: KARKS</b><br>Lvl 5: Shannon Entropy<br>Result: 6 turns<br>Path: TARES -> PLINK -> CHOKY -> ABJAD -> ROWME -> KARKS","<b>Target: SANGS</b><br>Lvl 5: Shannon Entropy<br>Result: 7 turns<br>Path: TARES -> PLINK -> MUDGE -> CHEVY -> GOWFS -> BANGS -> SANGS","<b>Target: RARES</b><br>Lvl 5: Shannon Entropy<br>Result: 5 turns<br>Path: TARES -> BANDH -> CLAMP -> GOWFS -> RARES","<b>Target: SEALS</b><br>Lvl 5: Shannon Entropy<br>Result: 4 turns<br>Path: TARES -> LEMAN -> SHOWD -> SEALS","<b>Target: VENTS</b><br>Lvl 5: Shannon Entropy<br>Result: 5 turns<br>Path: TARES -> NESTS -> BUMPH -> ADVEW -> VENTS"],["<b>Target: ZILLS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 8 turns<br>Path: TARES -> PLONK -> DIMLY -> SCHAV -> BEFOG -> AJWAN -> LILLS -> ZILLS","<b>Target: JILLS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 7 turns<br>Path: TARES -> PLONK -> DIMLY -> SCHAV -> BEFOG -> AJWAN -> JILLS","<b>Target: ZESTS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 7 turns<br>Path: TARES -> SPEND -> FILMY -> HEJAB -> GAWKS -> VESTS -> ZESTS","<b>Target: VELLS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 7 turns<br>Path: TARES -> NEELD -> CHIMB -> PAWKY -> AFLAJ -> SELLS -> VELLS","<b>Target: SARKS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> PLOMB -> KINDY -> SCHWA -> SARKS","<b>Target: GANGS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> PLINK -> FUDGY -> CHIMB -> SWIVE -> GANGS","<b>Target: SILLS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> PLONK -> DIMLY -> SCHAV -> SILLS","<b>Target: JELLS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> NEELD -> CHIMB -> PAWKY -> AFLAJ -> JELLS","<b>Target: KACKS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> PLINK -> MACAW -> CHYND -> SABJI -> KACKS","<b>Target: RORES</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> MOULY -> SPACK -> BADGE -> FORES -> RORES","<b>Target: ZINES</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> LIMBO -> PWNED -> CEZVE -> ZINES","<b>Target: ZACKS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 7 turns<br>Path: TARES -> PLINK -> MACAW -> CHYND -> SABJI -> KACKS -> ZACKS","<b>Target: RARKS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> PLOMB -> KINDY -> SCHWA -> JARKS -> RARKS","<b>Target: WESTS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> SPEND -> FILMY -> HEJAB -> GAWKS -> WESTS","<b>Target: JESTS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> SPEND -> FILMY -> HEJAB -> JESTS","<b>Target: VALES</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> NYMPH -> FLOCK -> DELVE -> VALES","<b>Target: COZED</b><br>Lvl 6: 2-Step Lookahead<br>Result: 7 turns<br>Path: TARES -> LOWND -> OOMPH -> BACKY -> ADDAX -> COVED -> COZED","<b>Target: KONKS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> PLONK -> COMBY -> GHAZI -> KONKS","<b>Target: YILLS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 4 turns<br>Path: TARES -> PLONK -> DIMLY -> YILLS","<b>Target: SALES</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> NYMPH -> FLOCK -> DELVE -> BEWIG -> SALES","<b>Target: KARKS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> PLOMB -> KINDY -> KARAS -> KARKS","<b>Target: SANGS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> PLINK -> FUDGY -> CHIMB -> SWIVE -> SANGS","<b>Target: RARES</b><br>Lvl 6: 2-Step Lookahead<br>Result: 5 turns<br>Path: TARES -> BANDH -> CLAMP -> GOWFS -> RARES","<b>Target: SEALS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> GLAMP -> LOWND -> BHAVA -> AFIZZ -> SEALS","<b>Target: VENTS</b><br>Lvl 6: 2-Step Lookahead<br>Result: 6 turns<br>Path: TARES -> SPEND -> WENCH -> BEFOG -> AEVUM -> VENTS"]]};
+    const PALETTE = ['#94a3b8', '#38bdf8', '#818cf8', '#f59e0b', '#10b981', '#ec4899'];
+    const baseLayout = {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#f8fafc' },
+      margin: { t: 24, r: 24, b: 56, l: 60 },
+      legend: { orientation: 'h', y: -0.2 }
+    };
+
+    // Chart 1: Guess Count Distribution (Grouped Bar Chart)
+    const distBuckets = ['1', '2', '3', '4', '5', '6', '7+'];
+    const distTraces = DATA.metrics.map((m, idx) => {
+      const denom = Math.max(m.num_puzzles, 1);
+      const g7p = m.guess_histogram.slice(7, 21).reduce((a, b) => a + b, 0) + m.guess_histogram[0];
+      const counts = [
+        m.guess_histogram[1], m.guess_histogram[2], m.guess_histogram[3],
+        m.guess_histogram[4], m.guess_histogram[5], m.guess_histogram[6], g7p
+      ];
+      return {
+        name: m.algorithm_name,
+        x: distBuckets,
+        y: counts.map(c => (c * 100.0) / denom),
+        type: 'bar',
+        marker: { color: PALETTE[idx % PALETTE.length] }
+      };
+    });
+    Plotly.newPlot('chart-guess-dist', distTraces, {
+      ...baseLayout,
+      barmode: 'group',
+      xaxis: { title: 'Turns to Solve', gridcolor: '#334155' },
+      yaxis: { title: 'Percentage of Puzzles (%)', gridcolor: '#334155' }
+    }, { responsive: true });
+
+    // Chart 2: Cumulative Win-Rate / Survival Curve
+    const turns12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const survivalTraces = DATA.metrics.map((m, idx) => ({
+      name: m.algorithm_name,
+      x: turns12,
+      y: DATA.cumulative_win_pct[idx],
+      type: 'scatter',
+      mode: 'lines+markers',
+      line: { width: 2.5, color: PALETTE[idx % PALETTE.length] }
+    }));
+    Plotly.newPlot('chart-survival', survivalTraces, {
+      ...baseLayout,
+      xaxis: { title: 'Turn t', dtick: 1, gridcolor: '#334155' },
+      yaxis: { title: 'Cumulative Solved (%)', range: [0, 105], gridcolor: '#334155' },
+      shapes: [{
+        type: 'line',
+        x0: 6, x1: 6, y0: 0, y1: 100,
+        line: { color: '#ef4444', width: 2, dash: 'dash' }
+      }]
+    }, { responsive: true });
+
+    // Chart 3: Candidate Pool Reduction Curve (Log-Scale)
+    const turns10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const candTraces = DATA.metrics.map((m, idx) => ({
+      name: m.algorithm_name,
+      x: turns10,
+      y: DATA.candidate_reduction_curve[idx],
+      type: 'scatter',
+      mode: 'lines+markers',
+      line: { width: 2.5, color: PALETTE[idx % PALETTE.length] }
+    }));
+    Plotly.newPlot('chart-candidates', candTraces, {
+      ...baseLayout,
+      xaxis: { title: 'Turn t', dtick: 1, gridcolor: '#334155' },
+      yaxis: { title: 'Population Mean E[|C_t|] (log10)', type: 'log', gridcolor: '#334155' }
+    }, { responsive: true });
+
+    // Chart 4: Speed vs. Accuracy Pareto Frontier
+    const paretoTraces = DATA.metrics.map((m, idx) => ({
+      name: m.algorithm_name,
+      x: [Math.max(m.amortized_us_per_puzzle, 0.01)],
+      y: [m.mean_guesses],
+      text: [m.algorithm_name],
+      textposition: 'top center',
+      mode: 'markers+text',
+      type: 'scatter',
+      marker: { size: 14, color: PALETTE[idx % PALETTE.length] },
+      hovertemplate: `<b>${m.algorithm_name}</b><br>Mean Turns: ${m.mean_guesses.toFixed(3)}<br>Win<=6: ${m.win_rate_6.toFixed(2)}%<br>Time/Puzzle: ${m.amortized_us_per_puzzle.toFixed(1)} µs<extra></extra>`
+    }));
+    Plotly.newPlot('chart-pareto', paretoTraces, {
+      ...baseLayout,
+      xaxis: { title: 'Amortized Time per Puzzle (µs, log10)', type: 'log', gridcolor: '#334155' },
+      yaxis: { title: 'Mean Turns (Lower is Better)', gridcolor: '#334155' }
+    }, { responsive: true });
+
+    // Chart 5: Hardest Words Heatmap
+    const heatmapTrace = [{
+      x: DATA.hardest_words,
+      y: DATA.metrics.map(m => m.algorithm_name),
+      z: DATA.hardest_turns_z,
+      text: DATA.hardest_hover_text,
+      hoverinfo: 'text',
+      type: 'heatmap',
+      colorscale: 'YlOrRd'
+    }];
+    Plotly.newPlot('chart-heatmap', heatmapTrace, {
+      ...baseLayout,
+      margin: { t: 24, r: 24, b: 80, l: 210 },
+      xaxis: { title: 'Hardest Target Words (Highest Mean Turns)', tickangle: -45 },
+      yaxis: { automargin: true }
+    }, { responsive: true });
+  </script>
+</body>
+</html>

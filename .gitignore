@@ -1,0 +1,8 @@
+# Rust build & coverage artifacts
+/target/
+
+# macOS metadata
+.DS_Store
+
+# Large generated per-puzzle benchmark trace CSV
+/results/traces.csv
